@@ -18,6 +18,8 @@ TIMEOUT = 3600.0
 XMIN = 0.01
 TAIL_START = 1000.0
 SKIP_TRACKS = {"track5B-amc"}
+# (solver_type, solver_subtype) pairs left off the graphs
+SKIP_SERIES = {("mccomp-ganak-appmc-2026", "mccomp_run_approx.sh")}
 
 PALETTE = [
     "#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4",
@@ -43,6 +45,7 @@ def get_series(con, track):
         "WHERE track=? ORDER BY solver_type, solver_subtype, id_solver",
         (track,),
     ).fetchall()
+    rows = [r for r in rows if (r[0], r[1]) not in SKIP_SERIES]
 
     by_type = {}
     for r in rows:
