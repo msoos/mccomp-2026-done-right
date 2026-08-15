@@ -110,7 +110,18 @@ def parse_solutions(path):
                     float(m["cpu"]), float(m["wall"]),
                     m["kind"], m["stype"].strip(), m["val"],
                 ))
-    return sols
+    return dedup(sols)
+
+
+# gpmc prints one answer in two formats (int+frac, or frac+prec-sci/float).
+# Keep the most exactly-representable one so there is a single row per run.
+TYPE_RANK = {"arb int": 0, "arb frac": 1}
+
+
+def dedup(sols):
+    if len(sols) < 2:
+        return sols
+    return [min(sols, key=lambda s: TYPE_RANK.get(s[3], 2))]
 
 
 def walk(root):

@@ -75,8 +75,7 @@ def get_series(con, track):
 
 
 def solved_times(con, track, solver_type, subtype, id_solver):
-    """Sorted solve times. gpmc prints two solution lines per run, so collapse
-    to one time per instance."""
+    """Sorted solve times, one per instance."""
     rows = con.execute(
         "SELECT MIN(cpu_time) FROM results "
         "WHERE track=? AND solver_type=? AND solver_subtype IS ? AND id_solver IS ? "
@@ -88,7 +87,7 @@ def solved_times(con, track, solver_type, subtype, id_solver):
 
 
 def solution_kinds(con, track, solver_type, subtype, id_solver):
-    """Counts over printed solution lines, not instances -- gpmc prints two."""
+    """Counts over reported solutions (one per solved instance)."""
     rows = con.execute(
         "SELECT exactness, solution_type, COUNT(*) FROM results "
         "WHERE track=? AND solver_type=? AND solver_subtype IS ? AND id_solver IS ? "
