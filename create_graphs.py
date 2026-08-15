@@ -20,7 +20,7 @@ RESET = "\033[0m"
 TMP_DIR = "tmp"
 TIMEOUT = 3600.0
 XMIN = 0.01
-TAIL_START = 500.0
+TAIL_START = 200.0
 SKIP_TRACKS = {"track5B-amc"}
 # (solver_type, solver_subtype) pairs left off the graphs
 SKIP_SERIES = {("mccomp-ganak-appmc-2026", "mccomp_run_approx.sh")}
