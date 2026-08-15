@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""CDF graph (CSV + PNG + PDF) per track from results.db. Usage: ./create_graphs.py [-d results.db] [-t track1-mc]"""
+
+import argparse
+import base64
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+
+BLUE = "\033[94m"
+GREEN = "\033[92m"
+RESET = "\033[0m"
+
+TMP_DIR = "tmp"
+TIMEOUT = 3600.0
+XMIN = 0.01
+
+PALETTE = [
+    "#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4",
+    "#008080", "#9a6324", "#800000", "#808000", "#000075",
+    "#f032e6", "#46f0f0", "#bcf60c", "#fabebe", "#a9a9a9",
+    "#ff8c00", "#2f4f4f", "#dda0dd",
+]
+
+
+def sanitize(name):
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", name)
+
+
+def gp_str(s):
+    return s.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def get_series(con, track):
+    """One entry per (solver_type, subtype, id_solver) in this track, with a
+    label that is as short as possible while staying unique within the track."""
+    rows = con.execute(
+        "SELECT DISTINCT solver_type, solver_subtype, id_solver FROM results "
+        "WHERE track=? ORDER BY solver_type, solver_subtype, id_solver",
+        (track,),
+    ).fetchall()
+
+    by_type = {}
+    for r in rows:
+        by_type.setdefault(r[0], []).append(r)
+
+    series = []
+    for group in by_type.values():
+        names = [re.sub(r"\.sh$", "", r[1] or "?") for r in group]
+        pre = len(os.path.commonprefix(names)) if len(set(names)) > 1 else 0
+        for (solver_type, subtype, id_solver), name in zip(group, names):
+            label = solver_type
+            if len(group) > 1:
+                label += "/" + (name[pre:] or name)
+            series.append([label, solver_type, subtype, id_solver])
+
+    seen = {}
+    for s in series:
+        seen[s[0]] = seen.get(s[0], 0) + 1
+    for s in series:
+        if seen[s[0]] > 1:
+            s[0] += f"#{s[3]}"
+    return series
+
+
+def solved_times(con, track, solver_type, subtype, id_solver):
+    """Sorted solve times. gpmc prints two solution lines per run, so collapse
+    to one time per instance."""
+    rows = con.execute(
+        "SELECT MIN(cpu_time) FROM results "
+        "WHERE track=? AND solver_type=? AND solver_subtype IS ? AND id_solver IS ? "
+        "  AND solution IS NOT NULL AND cpu_time IS NOT NULL "
+        "GROUP BY instance ORDER BY 1",
+        (track, solver_type, subtype, id_solver),
+    ).fetchall()
+    return [r[0] for r in rows]
+
+
+def attempted(con, track, solver_type, subtype, id_solver):
+    return con.execute(
+        "SELECT COUNT(DISTINCT instance) FROM results "
+        "WHERE track=? AND solver_type=? AND solver_subtype IS ? AND id_solver IS ?",
+        (track, solver_type, subtype, id_solver),
+    ).fetchone()[0]
+
+
+def write_data(outdir, track, entries):
+    """Per-series CDF files for gnuplot + one combined CSV for the track."""
+    combined = os.path.join(outdir, f"{track}.csv")
+    with open(combined, "w") as csv:
+        csv.write("track,solver,num_solved,cpu_time\n")
+        for e in entries:
+            e["cdf_file"] = os.path.join(outdir, f"{track}-{sanitize(e['label'])}.cdf")
+            with open(e["cdf_file"], "w") as f:
+                for i, t in enumerate(e["times"]):
+                    # runsolver rounds to 10ms, so sub-10ms runs report 0.00 and
+                    # would fall off the log x-axis
+                    f.write(f"{i + 1}\t{max(t, XMIN)}\n")
+                    csv.write(f"{track},{e['label']},{i + 1},{t}\n")
+    return combined
+
+
+def print_table(track, entries):
+    w = max(len("solver"), max(len(e["label"]) for e in entries))
+    print(f"\n{GREEN}{track}{RESET}")
+    hdr = f"  {'solver':<{w}} {'solved':>7} {'of':>5} {'PAR2':>12} {'median':>9}"
+    print(hdr)
+    print("  " + "-" * (len(hdr) - 2))
+    for e in sorted(entries, key=lambda x: (-len(x["times"]), x["par2"])):
+        med = e["times"][len(e["times"]) // 2]
+        print(f"  {e['label']:<{w}} {len(e['times']):>7} {e['total']:>5} "
+              f"{e['par2']:>12.1f} {med:>9.2f}")
+
+
+def gen_gnuplot(outdir, track, entries):
+    gp_file = os.path.join(outdir, f"cdf-{track}.gnuplot")
+    pdf_file = os.path.join(outdir, f"cdf-{track}.pdf")
+    png_file = os.path.join(outdir, f"cdf-{track}.png")
+
+    plot = []
+    for i, e in enumerate(sorted(entries, key=lambda x: -len(x["times"]))):
+        col = PALETTE[i % len(PALETTE)]
+        title = f"{e['label']} ({len(e['times'])})"
+        plot.append(f'"{gp_str(e["cdf_file"])}" u 2:1 with linespoints '
+                    f'lc rgb "{col}" lw 2 pt {(i % 12) + 1} ps 0.5 '
+                    f'title "{gp_str(title)}"')
+
+    with open(gp_file, "w") as f:
+        for term, out, keyfont in [
+            ('pdfcairo size 45cm,32cm background "#d0d0d0"', pdf_file, ",22"),
+            ('pngcairo size 1000,750 background "#d0d0d0"', png_file, ",9"),
+        ]:
+            f.write(f"set terminal {term}\n")
+            f.write(f'set output "{out}"\n')
+            f.write(f'set title "MC2026 {track} -- CDF of solved instances"\n')
+            f.write(f'set key bottom right box opaque noenhanced spacing 1.1 font "{keyfont}"\n')
+            f.write("set logscale x\n")
+            f.write("unset logscale y\n")
+            f.write('set ylabel "Instances solved (cumulative)"\n')
+            f.write('set xlabel "CPU time (s)"\n')
+            f.write("set grid\n")
+            f.write(f"plot [{XMIN}:{TIMEOUT}][0:]\\\n")
+            f.write(",\\\n".join(plot))
+            f.write("\n\n")
+    return gp_file, pdf_file, png_file
+
+
+def display_png(png_file):
+    if not os.path.exists(png_file):
+        return
+    with open(png_file, "rb") as fh:
+        img_b64 = base64.b64encode(fh.read()).decode()
+    w, h = png_dimensions(png_file)
+    print(f"\033]1337;File=inline=1;width={w}px;height={h}px:{img_b64}\a")
+
+
+def png_dimensions(png_file):
+    try:
+        with open(png_file, "rb") as fh:
+            fh.seek(16)
+            w = int.from_bytes(fh.read(4), "big")
+            h = int.from_bytes(fh.read(4), "big")
+        return w, h
+    except OSError:
+        return 1000, 750
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("-d", "--db", default="results.db")
+    ap.add_argument("-o", "--outdir", default=TMP_DIR)
+    ap.add_argument("-t", "--track", action="append", default=[],
+                    help="only these tracks (repeatable)")
+    args = ap.parse_args()
+
+    if not os.path.exists(args.db):
+        sys.exit(f"no such DB: {args.db}")
+    os.makedirs(args.outdir, exist_ok=True)
+    con = sqlite3.connect(args.db)
+
+    tracks = [r[0] for r in con.execute("SELECT DISTINCT track FROM results ORDER BY 1")]
+    if args.track:
+        tracks = [t for t in tracks if t in args.track]
+
+    for track in tracks:
+        entries = []
+        for label, solver_type, subtype, id_solver in get_series(con, track):
+            times = solved_times(con, track, solver_type, subtype, id_solver)
+            if not times:
+                continue
+            total = attempted(con, track, solver_type, subtype, id_solver)
+            entries.append({
+                "label": label,
+                "times": times,
+                "total": total,
+                "par2": sum(times) + (total - len(times)) * 2 * TIMEOUT,
+            })
+        if not entries:
+            print(f"{track}: nobody solved anything, skipping")
+            continue
+
+        write_data(args.outdir, track, entries)
+        print_table(track, entries)
+        gp_file, pdf_file, png_file = gen_gnuplot(args.outdir, track, entries)
+        for p in (pdf_file, png_file):
+            if os.path.exists(p):
+                os.unlink(p)
+        subprocess.run(["gnuplot", gp_file], check=True)
+        print(f"\n{BLUE}CDF: instances solved vs. CPU time -- {track}{RESET}")
+        print(f"  CSV: {os.path.join(args.outdir, track + '.csv')}")
+        print(f"  PDF: {pdf_file}  PNG: {png_file}")
+        display_png(png_file)
+
+    con.close()
+
+
+if __name__ == "__main__":
+    main()
