@@ -20,7 +20,7 @@ REF_SUBTYPE = "mccomp_run_exact.sh"
 
 # tracks whose answers are plain counts, so any difference at all is a miscount
 EXACT_TRACKS = {"track1-mc", "track3-pmc"}
-TOLERANCE = Fraction(1, 100)
+TOLERANCE = Fraction(1, 1000)  # relative, i.e. 0.1%
 
 getcontext().prec = 60
 sys.set_int_max_str_digits(0)  # counts here run to ~80k digits
@@ -229,8 +229,9 @@ def main():
     ap.add_argument("-d", "--db", default="results.db")
     ap.add_argument("-t", "--track", action="append", default=[],
                     help="only these tracks (repeatable)")
-    ap.add_argument("--tolerance", type=float, default=1.0,
-                    help="percent relative error allowed on weighted tracks (default 1)")
+    ap.add_argument("--tolerance", type=float, default=float(TOLERANCE * 100),
+                    help="percent relative error allowed on weighted tracks "
+                         f"(default {float(TOLERANCE * 100):g})")
     args = ap.parse_args()
 
     if not os.path.exists(args.db):
