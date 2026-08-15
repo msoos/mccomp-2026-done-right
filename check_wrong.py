@@ -167,12 +167,13 @@ def check_track(con, track, tolerance):
                 if err is not None and err > worst:
                     worst = err
         report[label] = {"compared": compared, "insts": insts, "bad": bad,
-                         "soft": soft, "worst": worst}
+                         "soft": soft, "worst": worst,
+                         "solved": len(cand[label])}
 
     w = max((len(x) for x in report), default=6)
-    print(f"\n  {'solver':<{w}} {'insts':>6} {'checks':>7} {'wrong':>6} {'approx':>7}"
-          f" {'max rel.err':>14}  verdict")
-    print("  " + "-" * (w + 60))
+    print(f"\n  {'solver':<{w}} {'solved':>7} {'checked':>8} {'no ref':>7} {'checks':>7}"
+          f" {'wrong':>6} {'approx':>7} {'max rel.err':>14}  verdict")
+    print("  " + "-" * (w + 76))
     for label in sorted(report, key=lambda x: (-len(report[x]["bad"]), x)):
         r = report[label]
         if not r["compared"]:
@@ -183,8 +184,10 @@ def check_track(con, track, tolerance):
             verdict, col = "OK (approx dev.)", YELLOW
         else:
             verdict, col = "OK", GREEN
-        print(f"  {label:<{w}} {r['insts']:>6} {r['compared']:>7} {len(r['bad']):>6} "
-              f"{len(r['soft']):>7} {fmt_frac(r['worst']):>14}  {col}{verdict}{RESET}")
+        noref = r["solved"] - r["insts"]
+        print(f"  {label:<{w}} {r['solved']:>7} {r['insts']:>8} {noref:>7} "
+              f"{r['compared']:>7} {len(r['bad']):>6} {len(r['soft']):>7} "
+              f"{fmt_frac(r['worst']):>14}  {col}{verdict}{RESET}")
 
     for label in sorted(report):
         r = report[label]
