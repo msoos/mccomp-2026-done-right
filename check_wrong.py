@@ -88,9 +88,9 @@ def show(tag, raw, val):
 
 
 def load(con, track):
-    """{instance: [(label, exactness, solution_type, solution)]} plus the
-    reference {instance: (Fraction, raw)}."""
-    ref, cand = {}, {}
+    """Candidates keyed by (solver_type, subtype, id_solver) -- the same key
+    create_graphs.py uses -- plus the reference {instance: (Fraction, raw)}."""
+    ref, cand, labels = {}, {}, {}
     rows = con.execute(
         "SELECT instance, solver_type, solver_subtype, id_solver, exactness, "
         "       solution_type, solution "
@@ -104,13 +104,6 @@ def load(con, track):
         ids.setdefault((st, sub), set()).add(idsol)
 
     for inst, st, sub, idsol, exactness, stype, sol in rows:
-        label = st
-        subs = {k[1] for k in ids if k[0] == st}
-        if len(subs) > 1:
-            label += "/" + re.sub(r"\.sh$", "", sub or "?")
-        if len(ids[(st, sub)]) > 1:
-            label += f"#{idsol}"
-
         if (st, sub) == (REF_TYPE, REF_SUBTYPE):
             if inst in ref:
                 continue
@@ -118,27 +111,28 @@ def load(con, track):
                 ref[inst] = (parse_value(sol, stype), sol)
             except Unparseable as e:
                 print(f"{RED}reference unparseable {inst}: {e}{RESET}", file=sys.stderr)
-        else:
-            cand.setdefault(label, {}).setdefault(inst, []).append((exactness, stype, sol))
-    return ref, cand
+            continue
+
+        label = st
+        if len({k[1] for k in ids if k[0] == st}) > 1:
+            label += "/" + re.sub(r"\.sh$", "", sub or "?")
+        if len(ids[(st, sub)]) > 1:
+            label += f"#{idsol}"
+        key = (st, sub, idsol)
+        labels[key] = label
+        cand.setdefault(key, {}).setdefault(inst, []).append((exactness, stype, sol))
+    return ref, cand, labels
 
 
-def check_track(con, track, tolerance):
-    ref, cand = load(con, track)
+def analyze(con, track, tolerance):
+    """Report keyed by (solver_type, subtype, id_solver). No output."""
+    ref, cand, labels = load(con, track)
     exact_mode = track in EXACT_TRACKS
-    mode = "exact match required" if exact_mode else f"tolerance {fmt_frac(tolerance, 3)}"
-    print(f"\n{BLUE}{'=' * 78}{RESET}")
-    print(f"{BLUE}{track}  --  {mode}{RESET}")
-    print(f"{BLUE}{'=' * 78}{RESET}")
-
     if not ref:
-        print(f"  {YELLOW}no reference results ({REF_TYPE}/{REF_SUBTYPE}) -- skipping{RESET}")
-        return {}
-
-    print(f"  reference: {REF_TYPE}/{REF_SUBTYPE}, {len(ref)} instances solved")
+        return {}, 0
 
     report = {}
-    for label in sorted(cand):
+    for label in sorted(cand, key=lambda k: labels[k]):
         compared, insts, bad, soft, worst = 0, 0, [], [], Fraction(0)
         for inst in sorted(cand[label]):
             if inst not in ref:
@@ -167,33 +161,51 @@ def check_track(con, track, tolerance):
                 if err is not None and err > worst:
                     worst = err
         report[label] = {"compared": compared, "insts": insts, "bad": bad,
-                         "soft": soft, "worst": worst,
+                         "soft": soft, "worst": worst, "label": labels[label],
                          "solved": len(cand[label])}
+    return report, len(ref)
 
-    w = max((len(x) for x in report), default=6)
+
+def verdict_of(r):
+    if not r["compared"]:
+        return "no overlap", YELLOW
+    if r["bad"]:
+        return "WRONG", RED
+    if r["soft"]:
+        return "OK (approx dev.)", YELLOW
+    return "OK", GREEN
+
+
+def check_track(con, track, tolerance):
+    exact_mode = track in EXACT_TRACKS
+    mode = "exact match required" if exact_mode else f"tolerance {fmt_frac(tolerance, 3)}"
+    print(f"\n{BLUE}{'=' * 78}{RESET}")
+    print(f"{BLUE}{track}  --  {mode}{RESET}")
+    print(f"{BLUE}{'=' * 78}{RESET}")
+
+    report, nref = analyze(con, track, tolerance)
+    if not report:
+        print(f"  {YELLOW}no reference results ({REF_TYPE}/{REF_SUBTYPE}) -- skipping{RESET}")
+        return {}
+    print(f"  reference: {REF_TYPE}/{REF_SUBTYPE}, {nref} instances solved")
+
+    w = max(len(r["label"]) for r in report.values())
     print(f"\n  {'solver':<{w}} {'solved':>7} {'checked':>8} {'no ref':>7} {'checks':>7}"
           f" {'wrong':>6} {'approx':>7} {'max rel.err':>14}  verdict")
     print("  " + "-" * (w + 76))
-    for label in sorted(report, key=lambda x: (-len(report[x]["bad"]), x)):
-        r = report[label]
-        if not r["compared"]:
-            verdict, col = "no overlap", YELLOW
-        elif r["bad"]:
-            verdict, col = "WRONG", RED
-        elif r["soft"]:
-            verdict, col = "OK (approx dev.)", YELLOW
-        else:
-            verdict, col = "OK", GREEN
+    for key in sorted(report, key=lambda k: (-len(report[k]["bad"]), report[k]["label"])):
+        r = report[key]
+        verdict, col = verdict_of(r)
         noref = r["solved"] - r["insts"]
-        print(f"  {label:<{w}} {r['solved']:>7} {r['insts']:>8} {noref:>7} "
+        print(f"  {r['label']:<{w}} {r['solved']:>7} {r['insts']:>8} {noref:>7} "
               f"{r['compared']:>7} {len(r['bad']):>6} {len(r['soft']):>7} "
               f"{fmt_frac(r['worst']):>14}  {col}{verdict}{RESET}")
 
-    for label in sorted(report):
-        r = report[label]
+    for key in sorted(report, key=lambda k: report[k]["label"]):
+        r = report[key]
         for kind, items in (("WRONG", r["bad"]), ("approx deviation", r["soft"])):
             if items:
-                print_cases(label, kind, items, r["compared"])
+                print_cases(r["label"], kind, items, r["compared"])
     return report
 
 
@@ -233,9 +245,9 @@ def main():
     guilty = []
     for track in tracks:
         rep = check_track(con, track, tol)
-        for label, r in rep.items():
+        for r in rep.values():
             if r["bad"]:
-                guilty.append((track, label, len(r["bad"]), r["compared"]))
+                guilty.append((track, r["label"], len(r["bad"]), r["compared"]))
     con.close()
 
     print(f"\n{BLUE}{'=' * 78}{RESET}")

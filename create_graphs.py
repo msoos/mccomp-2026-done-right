@@ -3,14 +3,18 @@
 
 import argparse
 import base64
+import glob
 import os
 import re
 import sqlite3
 import subprocess
 import sys
 
+import check_wrong
+
 BLUE = "\033[94m"
 GREEN = "\033[92m"
+RED = "\033[91m"
 RESET = "\033[0m"
 
 TMP_DIR = "tmp"
@@ -93,6 +97,8 @@ def attempted(con, track, solver_type, subtype, id_solver):
 
 def write_data(outdir, track, entries):
     """Per-series CDF files for gnuplot + one combined CSV for the track."""
+    for stale in glob.glob(os.path.join(outdir, f"{track}-*.cdf")):
+        os.unlink(stale)
     combined = os.path.join(outdir, f"{track}.csv")
     with open(combined, "w") as csv:
         csv.write("track,solver,num_solved,cpu_time\n")
@@ -114,13 +120,18 @@ def write_data(outdir, track, entries):
 def print_table(track, entries):
     w = max(len("solver"), max(len(e["label"]) for e in entries))
     print(f"\n{GREEN}{track}{RESET}")
-    hdr = f"  {'solver':<{w}} {'solved':>7} {'of':>5} {'PAR2':>12} {'median':>9}"
+    hdr = (f"  {'solver':<{w}} {'solved':>7} {'of':>5} {'PAR2':>12} {'median':>9}"
+           f"  check")
     print(hdr)
     print("  " + "-" * (len(hdr) - 2))
-    for e in sorted(entries, key=lambda x: (-len(x["times"]), x["par2"])):
+    for e in sorted(entries, key=lambda x: (x["wrong"], -len(x["times"]), x["par2"])):
         med = e["times"][len(e["times"]) // 2]
+        flag = f"{RED}WRONG ({e['wrong']}){RESET}" if e["wrong"] else e["check"]
         print(f"  {e['label']:<{w}} {len(e['times']):>7} {e['total']:>5} "
-              f"{e['par2']:>12.1f} {med:>9.2f}")
+              f"{e['par2']:>12.1f} {med:>9.2f}  {flag}")
+    if any(e["wrong"] for e in entries):
+        print(f"  {RED}WRONG solvers are excluded from the graphs "
+              f"(see check_wrong.py for the miscounts){RESET}")
 
 
 VARIANTS = [
@@ -202,27 +213,32 @@ def main():
         tracks = [t for t in tracks if t not in SKIP_TRACKS]
 
     for track in tracks:
+        verdicts, _ = check_wrong.analyze(con, track, check_wrong.TOLERANCE)
         entries = []
         for label, solver_type, subtype, id_solver in get_series(con, track):
             times = solved_times(con, track, solver_type, subtype, id_solver)
             if not times:
                 continue
             total = attempted(con, track, solver_type, subtype, id_solver)
+            v = verdicts.get((solver_type, subtype, id_solver))
             entries.append({
                 "label": label,
                 "times": times,
                 "total": total,
                 "par2": sum(times) + (total - len(times)) * 2 * TIMEOUT,
+                "wrong": len(v["bad"]) if v else 0,
+                "check": check_wrong.verdict_of(v)[0] if v else "reference",
             })
         if not entries:
             print(f"{track}: nobody solved anything, skipping")
             continue
 
-        write_data(args.outdir, track, entries)
+        plotted = [e for e in entries if not e["wrong"]]
+        write_data(args.outdir, track, plotted)
         print_table(track, entries)
         print(f"  CSV: {os.path.join(args.outdir, track + '.csv')}")
         for variant in VARIANTS:
-            gp_file, pdf_file, png_file = gen_gnuplot(args.outdir, track, entries, *variant)
+            gp_file, pdf_file, png_file = gen_gnuplot(args.outdir, track, plotted, *variant)
             for p in (pdf_file, png_file):
                 if os.path.exists(p):
                     os.unlink(p)
