@@ -4,6 +4,7 @@ set title "MC2026 track1-mc -- CDF of solved instances (full range, log time)"
 set key bottom right box opaque noenhanced spacing 1.1 font ",22"
 set logscale x
 unset logscale y
+set xtics autofreq
 set ylabel "Instances solved (cumulative)"
 set xlabel "CPU time (s)"
 set grid
@@ -29,6 +30,7 @@ set title "MC2026 track1-mc -- CDF of solved instances (full range, log time)"
 set key bottom right box opaque noenhanced spacing 1.1 font ",9"
 set logscale x
 unset logscale y
+set xtics autofreq
 set ylabel "Instances solved (cumulative)"
 set xlabel "CPU time (s)"
 set grid

@@ -20,7 +20,8 @@ RESET = "\033[0m"
 TMP_DIR = "tmp"
 TIMEOUT = 3600.0
 XMIN = 0.01
-TAIL_START = 200.0
+TAIL_START = 300.0
+TAIL_TIC = 300.0
 SKIP_TRACKS = {"track5B-amc"}
 # (solver_type, solver_subtype) pairs left off the graphs
 SKIP_SERIES = {("mccomp-ganak-appmc-2026", "mccomp_run_approx.sh")}
@@ -151,12 +152,13 @@ def print_table(track, entries):
 
 
 VARIANTS = [
-    ("", True, XMIN, "0:", "full range, log time"),
-    ("-tail", False, TAIL_START, "*:*", f"from {TAIL_START:.0f}s, linear time"),
+    ("", True, XMIN, "0:", "full range, log time", None),
+    ("-tail", False, TAIL_START, "*:*", f"from {TAIL_START:.0f}s, linear time",
+     f"{TAIL_START:.0f}, {TAIL_TIC:.0f}, {TIMEOUT:.0f}"),
 ]
 
 
-def gen_gnuplot(outdir, track, entries, suffix, logx, xmin, yrange, desc):
+def gen_gnuplot(outdir, track, entries, suffix, logx, xmin, yrange, desc, xtics):
     gp_file = os.path.join(outdir, f"cdf-{track}{suffix}.gnuplot")
     pdf_file = os.path.join(outdir, f"cdf-{track}{suffix}.pdf")
     png_file = os.path.join(outdir, f"cdf-{track}{suffix}.png")
@@ -180,6 +182,7 @@ def gen_gnuplot(outdir, track, entries, suffix, logx, xmin, yrange, desc):
             f.write(f'set key bottom right box opaque noenhanced spacing 1.1 font "{keyfont}"\n')
             f.write(("set" if logx else "unset") + " logscale x\n")
             f.write("unset logscale y\n")
+            f.write(f"set xtics {xtics}\n" if xtics else "set xtics autofreq\n")
             f.write('set ylabel "Instances solved (cumulative)"\n')
             f.write('set xlabel "CPU time (s)"\n')
             f.write("set grid\n")
