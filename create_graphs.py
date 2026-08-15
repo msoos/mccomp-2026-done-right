@@ -87,6 +87,21 @@ def solved_times(con, track, solver_type, subtype, id_solver):
     return [r[0] for r in rows]
 
 
+def solution_kinds(con, track, solver_type, subtype, id_solver):
+    """Counts over printed solution lines, not instances -- gpmc prints two."""
+    rows = con.execute(
+        "SELECT exactness, solution_type, COUNT(*) FROM results "
+        "WHERE track=? AND solver_type=? AND solver_subtype IS ? AND id_solver IS ? "
+        "  AND solution IS NOT NULL GROUP BY 1, 2",
+        (track, solver_type, subtype, id_solver),
+    ).fetchall()
+    k = {"exact": 0, "approx": 0, "float": 0, "intfrac": 0}
+    for exactness, stype, n in rows:
+        k[exactness] = k.get(exactness, 0) + n
+        k["intfrac" if stype in ("arb int", "arb frac") else "float"] += n
+    return k
+
+
 def attempted(con, track, solver_type, subtype, id_solver):
     return con.execute(
         "SELECT COUNT(DISTINCT instance) FROM results "
@@ -121,14 +136,16 @@ def print_table(track, entries):
     w = max(len("solver"), max(len(e["label"]) for e in entries))
     print(f"\n{GREEN}{track}{RESET}")
     hdr = (f"  {'solver':<{w}} {'solved':>7} {'of':>5} {'PAR2':>12} {'median':>9}"
-           f"  check")
+           f" {'exact':>6} {'approx':>7} {'float':>6} {'int/frac':>9}  check")
     print(hdr)
     print("  " + "-" * (len(hdr) - 2))
     for e in sorted(entries, key=lambda x: (x["wrong"], -len(x["times"]), x["par2"])):
         med = e["times"][len(e["times"]) // 2]
         flag = f"{RED}WRONG ({e['wrong']}){RESET}" if e["wrong"] else e["check"]
+        k = e["kinds"]
         print(f"  {e['label']:<{w}} {len(e['times']):>7} {e['total']:>5} "
-              f"{e['par2']:>12.1f} {med:>9.2f}  {flag}")
+              f"{e['par2']:>12.1f} {med:>9.2f} {k['exact']:>6} {k['approx']:>7} "
+              f"{k['float']:>6} {k['intfrac']:>9}  {flag}")
     if any(e["wrong"] for e in entries):
         print(f"  {RED}WRONG solvers are excluded from the graphs "
               f"(see check_wrong.py for the miscounts){RESET}")
@@ -228,6 +245,7 @@ def main():
                 "par2": sum(times) + (total - len(times)) * 2 * TIMEOUT,
                 "wrong": len(v["bad"]) if v else 0,
                 "check": check_wrong.verdict_of(v)[0] if v else "reference",
+                "kinds": solution_kinds(con, track, solver_type, subtype, id_solver),
             })
         if not entries:
             print(f"{track}: nobody solved anything, skipping")
