@@ -1,13 +1,13 @@
 set terminal pdfcairo size 45cm,32cm background "#d0d0d0"
 set output "tmp/cdf-track4-pwmc-tail.pdf"
-set title "MC2026 track4-pwmc -- CDF of solved instances (from 1000s, linear time)"
+set title "MC2026 track4-pwmc -- CDF of solved instances (from 500s, linear time)"
 set key bottom right box opaque noenhanced spacing 1.1 font ",22"
 unset logscale x
 unset logscale y
 set ylabel "Instances solved (cumulative)"
 set xlabel "CPU time (s)"
 set grid
-plot [1000.0:3600.0][*:*]\
+plot [500.0:3600.0][*:*]\
 "tmp/track4-pwmc-mccomp-ganak-appmc-2026_approx-128.cdf" u 2:1 with linespoints lc rgb "#e6194b" lw 2 pt 1 ps 0.5 title "mccomp-ganak-appmc-2026/approx-128 (84)",\
 "tmp/track4-pwmc-mccomp-ganak-appmc-2026_exact.cdf" u 2:1 with linespoints lc rgb "#3cb44b" lw 2 pt 2 ps 0.5 title "mccomp-ganak-appmc-2026/exact (69)",\
 "tmp/track4-pwmc-d4.cdf" u 2:1 with linespoints lc rgb "#4363d8" lw 2 pt 3 ps 0.5 title "d4 (67)",\
@@ -16,14 +16,14 @@ plot [1000.0:3600.0][*:*]\
 
 set terminal pngcairo size 1000,750 background "#d0d0d0"
 set output "tmp/cdf-track4-pwmc-tail.png"
-set title "MC2026 track4-pwmc -- CDF of solved instances (from 1000s, linear time)"
+set title "MC2026 track4-pwmc -- CDF of solved instances (from 500s, linear time)"
 set key bottom right box opaque noenhanced spacing 1.1 font ",9"
 unset logscale x
 unset logscale y
 set ylabel "Instances solved (cumulative)"
 set xlabel "CPU time (s)"
 set grid
-plot [1000.0:3600.0][*:*]\
+plot [500.0:3600.0][*:*]\
 "tmp/track4-pwmc-mccomp-ganak-appmc-2026_approx-128.cdf" u 2:1 with linespoints lc rgb "#e6194b" lw 2 pt 1 ps 0.5 title "mccomp-ganak-appmc-2026/approx-128 (84)",\
 "tmp/track4-pwmc-mccomp-ganak-appmc-2026_exact.cdf" u 2:1 with linespoints lc rgb "#3cb44b" lw 2 pt 2 ps 0.5 title "mccomp-ganak-appmc-2026/exact (69)",\
 "tmp/track4-pwmc-d4.cdf" u 2:1 with linespoints lc rgb "#4363d8" lw 2 pt 3 ps 0.5 title "d4 (67)",\
