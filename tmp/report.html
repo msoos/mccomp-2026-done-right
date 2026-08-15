@@ -9,6 +9,203 @@
 <body style="color:white; background-color:black">
 <pre>
 
+<span style="filter: contrast(70%) brightness(190%);color:#3333FF;">==============================================================================</span>
+<span style="filter: contrast(70%) brightness(190%);color:#3333FF;">track1-mc  --  exact match required</span>
+<span style="filter: contrast(70%) brightness(190%);color:#3333FF;">==============================================================================</span>
+  reference: mccomp-ganak-appmc-2026/mccomp_run_exact.sh, 62 instances solved
+
+  solver                                         solved  checked  no ref  checks  wrong  approx    max rel.err  verdict
+  -------------------------------------------------------------------------------------------------------------------------
+  CaraModelCountingCompetition2026#3690              59       58       1      58      0       0             0%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  CaraModelCountingCompetition2026#3713              40       40       0      40      0       0             0%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  cocoa#3691                                         44       44       0      44      0       0             0%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  cocoa#3714                                         33       33       0      33      0       0             0%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  d4                                                 63       62       1      62      0       0             0%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  d4-phase2                                          44       44       0      44      0       0             0%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  gpmc#3694                                          57       57       0      57      0       0             0%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  gpmc#3717                                          42       42       0      42      0       0             0%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  mccomp-ganak-appmc-2026/mccomp_run_approx          68       62       6      62      0       0             0%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  mccomp-ganak-appmc-2026/mccomp_run_approx-128      68       62       6      62      0       0             0%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  mccomp-ganak-appmc-2026/mccomp_run_fast            50       50       0      50      0       0             0%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  mccomp-ganak-appmc-2026/mccomp_run_fast-128        50       50       0      50      0       0             0%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  tididi-mcc-2026/run-120s                           50       50       0      50      0       0             0%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  tididi-mcc-2026/run-3600s                          56       52       4      52      0       0             0%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+
+<span style="filter: contrast(70%) brightness(190%);color:#3333FF;">==============================================================================</span>
+<span style="filter: contrast(70%) brightness(190%);color:#3333FF;">track2B-wmc  --  tolerance 1.00%</span>
+<span style="filter: contrast(70%) brightness(190%);color:#3333FF;">==============================================================================</span>
+  reference: mccomp-ganak-appmc-2026/mccomp_run_exact.sh, 59 instances solved
+
+  solver                                         solved  checked  no ref  checks  wrong  approx    max rel.err  verdict
+  -------------------------------------------------------------------------------------------------------------------------
+  d4#3693                                            59       58       1      58     19       0   4.03059e+32%  <span style="filter: contrast(70%) brightness(190%);color:red;">WRONG</span>
+  tididi-mcc-2026                                    57       54       3      54      1       0       2.57370%  <span style="filter: contrast(70%) brightness(190%);color:red;">WRONG</span>
+  d4#3709                                            60       59       1      59      0       0   1.73961e-13%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  d4-phase2                                          60       59       1      59      0       0   1.73961e-13%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  gpmc                                               55       54       1      54      0       0             0%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  mccomp-ganak-appmc-2026/mccomp_run_approx          60       59       1      59      0       0    0.00204494%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  mccomp-ganak-appmc-2026/mccomp_run_approx-128      60       59       1      59      0       0    3.55498e-7%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+
+  <span style="filter: contrast(70%) brightness(190%);color:red;">WRONG: d4#3693 -- 19 of 58</span>
+    mc2026_track2B_086.cnf [arb float]
+      expected : -70154392347178531116911780560432718...000000000  [1065 chars]
+               ~ -7.713557012528242e-12
+      got      : 47553111.5487126941017
+      rel.err  : 6.16487e+20%
+    mc2026_track2B_094.cnf [arb float]
+      expected : -41768339786784075871200246897670265...000000000  [3724 chars]
+               ~ -0.01577963262833758
+      got      : 253400977.022829913474
+      rel.err  : 1.60587e+12%
+    mc2026_track2B_096.cnf [arb float]
+      expected : 599755628253464421756899967655041132...000000000  [4766 chars]
+               ~ 6.228218528938090e+36
+      got      : 1.36398306290119655245e+50
+      rel.err  : 2.19001e+15%
+    mc2026_track2B_102.cnf [arb float]
+      expected : 341644132074998650329877493189026115...000000000  [1030 chars]
+               ~ 7164796.748693476
+      got      : 2489283917962.99678251
+      rel.err  : 3.47432e+7%
+    mc2026_track2B_122.cnf [arb float]
+      expected : 411653393315422734054606520291015279...000000000  [4259 chars]
+               ~ 0.000001890219681012127
+      got      : 0.0170796737716315755461
+      rel.err  : 903481%
+    mc2026_track2B_124.cnf [arb float]
+      expected : 0
+      got      : 2.3984671800265805179e-23
+      rel.err  : inf
+    mc2026_track2B_126.cnf [arb float]
+      expected : 508629150101524195178177510683843271...000000000  [623 chars]
+               ~ 3.700764137476830e-10
+      got      : 9.65595190148867747571e-08
+      rel.err  : 25991.8%
+    mc2026_track2B_132.cnf [arb float]
+      expected : 269845541331421286071676211118291107...000000000  [1177 chars]
+               ~ 3.420698624376877e-15
+      got      : 0.00081024406494713088004
+      rel.err  : 2.36865e+13%
+    mc2026_track2B_134.cnf [arb float]
+      expected : 245963123346791085428206542696680950...000000000  [1226 chars]
+               ~ 1.488304379412295e-23
+      got      : 1.13099771525768476844e-22
+      rel.err  : 659.924%
+    mc2026_track2B_138.cnf [arb float]
+      expected : 165284431660222327420944713258130897...000000000  [7146 chars]
+               ~ 0.000002800027185688202
+      got      : 0.000274355253860503570713
+      rel.err  : 9698.31%
+    mc2026_track2B_142.cnf [arb float]
+      expected : 133122294094798645675942535022817891...000000000  [13262 chars]
+               ~ 0.0009780281542308686
+      got      : 91.9501335721782795906
+      rel.err  : 9.40148e+6%
+    mc2026_track2B_146.cnf [arb float]
+      expected : 540303039702631621127558561158856448...000000000  [29038 chars]
+               ~ 8.442234995353619e-10
+      got      : 0.00445182366824886988335
+      rel.err  : 5.27328e+8%
+    mc2026_track2B_158.cnf [arb float]
+      expected : 836324293505220696838146584692360131...000000000  [848 chars]
+               ~ 4.597741426502692e-19
+      got      : 8.97149032197060490929e-18
+      rel.err  : 1851.28%
+    mc2026_track2B_168.cnf [arb float]
+      expected : 360295411143068756358991433426659228...000000000  [9668 chars]
+               ~ 5.986434340552544e-42
+      got      : 2.4128849613504775847e-11
+      rel.err  : 4.03059e+32%
+    mc2026_track2B_170.cnf [arb float]
+      expected : 912220763660633160983546096339146232...000000000  [2418 chars]
+               ~ 0.0009350869862399859
+      got      : 0.00102619218969184236153
+      rel.err  : 9.74297%
+    mc2026_track2B_178.cnf [arb float]
+      expected : 147922072831645066823944314249108659...000000000  [1226 chars]
+               ~ 6.000432141185239e-28
+      got      : 0.000111062256134971374906
+      rel.err  : 1.85090e+25%
+    mc2026_track2B_180.cnf [arb float]
+      expected : 375760944182144048776797237365511801...000000000  [1378 chars]
+               ~ 3.885277099776124e-10
+      got      : 6.90737230603438089796e-05
+      rel.err  : 1.77782e+7%
+    mc2026_track2B_182.cnf [arb float]
+      expected : 149496296361720041115129588379003338...000000000  [824 chars]
+               ~ 0.000001582853606385876
+      got      : 0.000354526783724662757982
+      rel.err  : 22298.0%
+    mc2026_track2B_190.cnf [arb float]
+      expected : 268444621419531654101715838889172094...000000000  [17488 chars]
+               ~ 9.313543735523360e-10
+      got      : 1.04188652151937447851e-09
+      rel.err  : 11.8679%
+
+  <span style="filter: contrast(70%) brightness(190%);color:red;">WRONG: tididi-mcc-2026 -- 1 of 54</span>
+    mc2026_track2B_086.cnf [double prec-sci]
+      expected : -70154392347178531116911780560432718...000000000  [1065 chars]
+               ~ -7.713557012528242e-12
+      got      : -7.912080858553231e-12
+      rel.err  : 2.57370%
+
+<span style="filter: contrast(70%) brightness(190%);color:#3333FF;">==============================================================================</span>
+<span style="filter: contrast(70%) brightness(190%);color:#3333FF;">track3-pmc  --  exact match required</span>
+<span style="filter: contrast(70%) brightness(190%);color:#3333FF;">==============================================================================</span>
+  reference: mccomp-ganak-appmc-2026/mccomp_run_exact.sh, 61 instances solved
+
+  solver                                         solved  checked  no ref  checks  wrong  approx    max rel.err  verdict
+  -------------------------------------------------------------------------------------------------------------------------
+  d4                                                 52       49       3      49      0       0             0%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  gpmc                                               45       45       0      45      0       0             0%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  mccomp-ganak-appmc-2026/mccomp_run_approx          83       61      22      61      0       1    4.81947e-9%  <span style="filter: contrast(70%) brightness(190%);color:yellow;">OK (approx dev.)</span>
+  mccomp-ganak-appmc-2026/mccomp_run_approx-128      83       61      22      61      0       1    4.81947e-9%  <span style="filter: contrast(70%) brightness(190%);color:yellow;">OK (approx dev.)</span>
+  tididi-mcc-2026                                    49       48       1      48      0       0             0%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+
+  <span style="filter: contrast(70%) brightness(190%);color:yellow;">approx deviation: mccomp-ganak-appmc-2026/mccomp_run_approx -- 1 of 61</span>
+    mc2026_track3_038.cnf [approx arb int]
+      expected : 238170513165705906512729843070035326...778893312  [140 chars]
+               ~ 2.381705131657059e+139
+      got      : 238170513177184465895202425368811835...191010304  [140 chars]
+               ~ 2.381705131771845e+139
+      rel.err  : 4.81947e-9%
+
+  <span style="filter: contrast(70%) brightness(190%);color:yellow;">approx deviation: mccomp-ganak-appmc-2026/mccomp_run_approx-128 -- 1 of 61</span>
+    mc2026_track3_038.cnf [approx arb int]
+      expected : 238170513165705906512729843070035326...778893312  [140 chars]
+               ~ 2.381705131657059e+139
+      got      : 238170513177184465895202425369155256...204249088  [140 chars]
+               ~ 2.381705131771845e+139
+      rel.err  : 4.81947e-9%
+
+<span style="filter: contrast(70%) brightness(190%);color:#3333FF;">==============================================================================</span>
+<span style="filter: contrast(70%) brightness(190%);color:#3333FF;">track4-pwmc  --  tolerance 1.00%</span>
+<span style="filter: contrast(70%) brightness(190%);color:#3333FF;">==============================================================================</span>
+  reference: mccomp-ganak-appmc-2026/mccomp_run_exact.sh, 69 instances solved
+
+  solver                                         solved  checked  no ref  checks  wrong  approx    max rel.err  verdict
+  -------------------------------------------------------------------------------------------------------------------------
+  d4                                                 67       63       4      63      0       0   4.28375e-15%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  gpmc                                               57       55       2      55      0       0             0%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  mccomp-ganak-appmc-2026/mccomp_run_approx          84       69      15      69      0       0    3.71051e-7%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  mccomp-ganak-appmc-2026/mccomp_run_approx-128      84       69      15      69      0       0    3.71051e-7%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+  tididi-mcc-2026                                    64       61       3      61      0       0    1.23299e-9%  <span style="filter: contrast(70%) brightness(190%);color:lime;">OK</span>
+
+<span style="filter: contrast(70%) brightness(190%);color:#3333FF;">==============================================================================</span>
+<span style="filter: contrast(70%) brightness(190%);color:#3333FF;">track5B-amc  --  tolerance 1.00%</span>
+<span style="filter: contrast(70%) brightness(190%);color:#3333FF;">==============================================================================</span>
+  <span style="filter: contrast(70%) brightness(190%);color:yellow;">no reference results (mccomp-ganak-appmc-2026/mccomp_run_exact.sh) -- skipping</span>
+
+<span style="filter: contrast(70%) brightness(190%);color:#3333FF;">==============================================================================</span>
+<span style="filter: contrast(70%) brightness(190%);color:red;">SUMMARY: 2 solver/track pairs disagree with mccomp-ganak-appmc-2026/mccomp_run_exact.sh</span>
+  <span style="filter: contrast(70%) brightness(190%);color:red;">track2B-wmc  d4#3693                                    19 of 58</span>
+  <span style="filter: contrast(70%) brightness(190%);color:red;">track2B-wmc  tididi-mcc-2026                            1 of 54</span>
+
+
+<span style="filter: contrast(70%) brightness(190%);color:#3333FF;">==============================================================================
+  GRAPHS
+==============================================================================</span>
+
 <span style="filter: contrast(70%) brightness(190%);color:lime;">track1-mc</span>
   solver                                     solved    of         PAR2    median  exact  approx  float  int/frac  check
   ---------------------------------------------------------------------------------------------------------------------
