@@ -1,6 +1,6 @@
 set terminal pdfcairo size 45cm,32cm background "#d0d0d0"
 set output "tmp/cdf-track4-pwmc.pdf"
-set title "MC2026 track4-pwmc -- CDF of solved instances"
+set title "MC2026 track4-pwmc -- CDF of solved instances (full range, log time)"
 set key bottom right box opaque noenhanced spacing 1.1 font ",22"
 set logscale x
 unset logscale y
@@ -17,7 +17,7 @@ plot [0.01:3600.0][0:]\
 
 set terminal pngcairo size 1000,750 background "#d0d0d0"
 set output "tmp/cdf-track4-pwmc.png"
-set title "MC2026 track4-pwmc -- CDF of solved instances"
+set title "MC2026 track4-pwmc -- CDF of solved instances (full range, log time)"
 set key bottom right box opaque noenhanced spacing 1.1 font ",9"
 set logscale x
 unset logscale y

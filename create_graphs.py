@@ -16,6 +16,7 @@ RESET = "\033[0m"
 TMP_DIR = "tmp"
 TIMEOUT = 3600.0
 XMIN = 0.01
+TAIL_START = 1000.0
 SKIP_TRACKS = {"track5B-amc"}
 
 PALETTE = [
@@ -100,6 +101,10 @@ def write_data(outdir, track, entries):
                     # would fall off the log x-axis
                     f.write(f"{i + 1}\t{max(t, XMIN)}\n")
                     csv.write(f"{track},{e['label']},{i + 1},{t}\n")
+                # hold the curve flat to the timeout, else a solver whose last
+                # solve predates the plot's xmin draws nothing at all
+                if e["times"][-1] < TIMEOUT:
+                    f.write(f"{len(e['times'])}\t{TIMEOUT}\n")
     return combined
 
 
@@ -115,10 +120,16 @@ def print_table(track, entries):
               f"{e['par2']:>12.1f} {med:>9.2f}")
 
 
-def gen_gnuplot(outdir, track, entries):
-    gp_file = os.path.join(outdir, f"cdf-{track}.gnuplot")
-    pdf_file = os.path.join(outdir, f"cdf-{track}.pdf")
-    png_file = os.path.join(outdir, f"cdf-{track}.png")
+VARIANTS = [
+    ("", True, XMIN, "0:", "full range, log time"),
+    ("-tail", False, TAIL_START, "*:*", f"from {TAIL_START:.0f}s, linear time"),
+]
+
+
+def gen_gnuplot(outdir, track, entries, suffix, logx, xmin, yrange, desc):
+    gp_file = os.path.join(outdir, f"cdf-{track}{suffix}.gnuplot")
+    pdf_file = os.path.join(outdir, f"cdf-{track}{suffix}.pdf")
+    png_file = os.path.join(outdir, f"cdf-{track}{suffix}.png")
 
     plot = []
     for i, e in enumerate(sorted(entries, key=lambda x: -len(x["times"]))):
@@ -135,14 +146,14 @@ def gen_gnuplot(outdir, track, entries):
         ]:
             f.write(f"set terminal {term}\n")
             f.write(f'set output "{out}"\n')
-            f.write(f'set title "MC2026 {track} -- CDF of solved instances"\n')
+            f.write(f'set title "MC2026 {track} -- CDF of solved instances ({desc})"\n')
             f.write(f'set key bottom right box opaque noenhanced spacing 1.1 font "{keyfont}"\n')
-            f.write("set logscale x\n")
+            f.write(("set" if logx else "unset") + " logscale x\n")
             f.write("unset logscale y\n")
             f.write('set ylabel "Instances solved (cumulative)"\n')
             f.write('set xlabel "CPU time (s)"\n')
             f.write("set grid\n")
-            f.write(f"plot [{XMIN}:{TIMEOUT}][0:]\\\n")
+            f.write(f"plot [{xmin}:{TIMEOUT}][{yrange}]\\\n")
             f.write(",\\\n".join(plot))
             f.write("\n\n")
     return gp_file, pdf_file, png_file
@@ -206,15 +217,17 @@ def main():
 
         write_data(args.outdir, track, entries)
         print_table(track, entries)
-        gp_file, pdf_file, png_file = gen_gnuplot(args.outdir, track, entries)
-        for p in (pdf_file, png_file):
-            if os.path.exists(p):
-                os.unlink(p)
-        subprocess.run(["gnuplot", gp_file], check=True)
-        print(f"\n{BLUE}CDF: instances solved vs. CPU time -- {track}{RESET}")
         print(f"  CSV: {os.path.join(args.outdir, track + '.csv')}")
-        print(f"  PDF: {pdf_file}  PNG: {png_file}")
-        display_png(png_file)
+        for variant in VARIANTS:
+            gp_file, pdf_file, png_file = gen_gnuplot(args.outdir, track, entries, *variant)
+            for p in (pdf_file, png_file):
+                if os.path.exists(p):
+                    os.unlink(p)
+            subprocess.run(["gnuplot", gp_file], check=True)
+            print(f"\n{BLUE}CDF: instances solved vs. CPU time -- "
+                  f"{track} ({variant[4]}){RESET}")
+            print(f"  PDF: {pdf_file}  PNG: {png_file}")
+            display_png(png_file)
 
     con.close()
 
