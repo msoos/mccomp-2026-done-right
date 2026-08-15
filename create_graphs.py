@@ -16,6 +16,7 @@ RESET = "\033[0m"
 TMP_DIR = "tmp"
 TIMEOUT = 3600.0
 XMIN = 0.01
+SKIP_TRACKS = {"track5B-amc"}
 
 PALETTE = [
     "#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4",
@@ -172,7 +173,7 @@ def main():
     ap.add_argument("-d", "--db", default="results.db")
     ap.add_argument("-o", "--outdir", default=TMP_DIR)
     ap.add_argument("-t", "--track", action="append", default=[],
-                    help="only these tracks (repeatable)")
+                    help="only these tracks (repeatable); overrides SKIP_TRACKS")
     args = ap.parse_args()
 
     if not os.path.exists(args.db):
@@ -183,6 +184,8 @@ def main():
     tracks = [r[0] for r in con.execute("SELECT DISTINCT track FROM results ORDER BY 1")]
     if args.track:
         tracks = [t for t in tracks if t in args.track]
+    else:
+        tracks = [t for t in tracks if t not in SKIP_TRACKS]
 
     for track in tracks:
         entries = []
