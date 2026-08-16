@@ -8,7 +8,7 @@ set xtics autofreq
 set ylabel "Instances solved (cumulative)"
 set xlabel "CPU time (s)"
 set grid
-plot [0.01:3600.0][0:]\
+plot [0.1:3600.0][0:]\
 "tmp/track2B-wmc-d4_run_3709.cdf" u 2:1 with linespoints lc rgb "#e6194b" lw 2 pt 1 ps 0.5 title "d4/run#3709 (60)",\
 "tmp/track2B-wmc-d4-phase2.cdf" u 2:1 with linespoints lc rgb "#3cb44b" lw 2 pt 2 ps 0.5 title "d4-phase2 (60)",\
 "tmp/track2B-wmc-mccomp-ganak-appmc-2026_approx-128.cdf" u 2:1 with linespoints lc rgb "#4363d8" lw 2 pt 3 ps 0.5 title "mccomp-ganak-appmc-2026/approx-128 (60)",\
@@ -25,7 +25,7 @@ set xtics autofreq
 set ylabel "Instances solved (cumulative)"
 set xlabel "CPU time (s)"
 set grid
-plot [0.01:3600.0][0:]\
+plot [0.1:3600.0][0:]\
 "tmp/track2B-wmc-d4_run_3709.cdf" u 2:1 with linespoints lc rgb "#e6194b" lw 2 pt 1 ps 0.5 title "d4/run#3709 (60)",\
 "tmp/track2B-wmc-d4-phase2.cdf" u 2:1 with linespoints lc rgb "#3cb44b" lw 2 pt 2 ps 0.5 title "d4-phase2 (60)",\
 "tmp/track2B-wmc-mccomp-ganak-appmc-2026_approx-128.cdf" u 2:1 with linespoints lc rgb "#4363d8" lw 2 pt 3 ps 0.5 title "mccomp-ganak-appmc-2026/approx-128 (60)",\

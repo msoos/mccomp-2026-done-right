@@ -19,7 +19,8 @@ RESET = "\033[0m"
 
 TMP_DIR = "tmp"
 TIMEOUT = 3600.0
-XMIN = 0.01
+XMIN = 0.1
+TIME_FLOOR = 0.01  # runsolver's resolution; keeps 0.00 times on a log axis
 TAIL_START = 300.0
 TAIL_TIC = 300.0
 SKIP_TRACKS = {"track5B-amc"}
@@ -123,7 +124,7 @@ def write_data(outdir, track, entries):
                 for i, t in enumerate(e["times"]):
                     # runsolver rounds to 10ms, so sub-10ms runs report 0.00 and
                     # would fall off the log x-axis
-                    f.write(f"{i + 1}\t{max(t, XMIN)}\n")
+                    f.write(f"{i + 1}\t{max(t, TIME_FLOOR)}\n")
                     csv.write(f"{track},{e['label']},{i + 1},{t}\n")
                 # hold the curve flat to the timeout, else a solver whose last
                 # solve predates the plot's xmin draws nothing at all
