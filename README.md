@@ -49,23 +49,33 @@ only the most exactly-representable line is kept, so every run is exactly one ro
 **Values are always stored as TEXT** — counts run to ~80,000 digits and weighted
 answers can be `a/b` fractions or have exponents past float range.
 
-`results` columns:
-
-| | |
-|---|---|
-| `solver_type` | top-level directory, e.g. `mccomp-ganak-appmc-2026` |
-| `solver_subtype`, `id_solver`, `solver_name` | from `launcher-*`; subtype is the run script, e.g. `mccomp_run_exact.sh` |
-| `solver_id`, `run_stamp` | job id and timestamp from the filename |
-| `track`, `instance` | e.g. `track2B-wmc`, `mc2026_track1_100.cnf` |
-| `cpu_time`, `wall_time` | from the solution line's prefix |
-| `exactness` | `exact` or `approx` |
-| `solution_type` | `arb int`, `arb frac`, `arb float`, `quadruple float`, `arb prec-sci`, `double prec-sci` |
-| `solution` | the value, as TEXT |
-| `timeout`, `memout`, `exit_status`, `max_vm_kib` | from `vars-*` |
-| `log_path` | relative path back to the log |
-
 A solver run is identified by `(solver_type, solver_subtype, id_solver)` — solver type
 alone is not unique.
+
+Columns of table `results`:
+
+| column | meaning |
+| --- | --- |
+| `id` | row number, autoincrement |
+| `solver_type` | top-level solver directory name |
+| `solver_subtype` | script from `COMMAND LINE=`, the variant |
+| `solver_name` | `SOLVER NAME=` from launcher |
+| `id_solver` | `IDSOLVER=` from launcher |
+| `solver_id` | job id in the filename |
+| `run_stamp` | unix timestamp in the filename |
+| `track` | competition track, e.g. `track1-mc` |
+| `instance` | CNF filename |
+| `solution_idx` | index of answer, 0 or NULL |
+| `cpu_time` | CPU seconds from the answer line |
+| `wall_time` | wall seconds from the answer line |
+| `exactness` | `exact` or `approx`, solver's own claim |
+| `solution_type` | e.g. `arb int`, `double prec-sci` |
+| `solution` | the count, always TEXT |
+| `timeout` | 1 if runsolver timed out |
+| `memout` | 1 if runsolver hit memory limit |
+| `exit_status` | process exit code |
+| `max_vm_kib` | peak virtual memory, KiB |
+| `log_path` | path to the `solver-*` file |
 
 ### `check_wrong.py` — verify against ganak-exact
 
@@ -122,6 +132,3 @@ passed to both scripts, so only their shared flags (`-d`, `-t`) work here.
 
 `create_graphs.py` clears stale `.cdf` files for each track it regenerates, but if
 solvers are added or removed it is cleanest to `rm -rf tmp` first.
-
-Note: `zip/` also contains `coincount.tar.gz`, which is not unpacked here. Extract it
-and it will be picked up like any other solver.
