@@ -3,6 +3,15 @@
 Tooling to turn the raw Model Counting Competition 2026 solver logs into an SQLite
 database, verify every solver's answers against ganak-exact, and plot CDFs.
 
+## Requirements
+
+Python 3, `gnuplot` for the plots, `unzip` and `bzip2` to unpack the logs,
+and `aha` plus `perl` for the HTML report.
+
+```bash
+sudo apt install python3 gnuplot unzip bzip2 aha perl
+```
+
 ## Getting the data
 
 Download the per-solver log archives from
@@ -10,6 +19,7 @@ Download the per-solver log archives from
 decompress the logs (every file inside arrives bzip2'd):
 
 ```bash
+unzip -d zip '*.zip'
 for f in zip/*.tar.gz; do tar xzf "$f"; done
 find . -name '*.bz2' -exec bunzip2 {} +
 ```
@@ -23,8 +33,6 @@ That yields one directory per solver, each laid out as:
 `solver-*` holds the solver's stdout, `vars-*` the runsolver stats, and `launcher-*`
 the job metadata — including `COMMAND LINE=`, which is the **only** place recording
 which variant of a solver produced a run (several solvers submitted more than once).
-
-Requirements: `python3`, `gnuplot`, and — for the HTML report — `aha` and `perl`.
 
 ## Scripts
 
