@@ -9,6 +9,7 @@ set ylabel "Instances solved (cumulative)"
 set xlabel "CPU time (s)"
 set grid
 plot [300.0:3600.0][*:*]\
+"tmp/track3-pmc-Virtual_Best.cdf" u 2:1 with linespoints lc rgb "#000000" lw 2 pt 6 ps 0.5 title "Virtual Best (84)",\
 "tmp/track3-pmc-mccomp-ganak-appmc-2026_approx-128.cdf" u 2:1 with linespoints lc rgb "#e6194b" lw 2 pt 1 ps 0.5 title "mccomp-ganak-appmc-2026/approx-128 (83)",\
 "tmp/track3-pmc-mccomp-ganak-appmc-2026_exact.cdf" u 2:1 with linespoints lc rgb "#3cb44b" lw 2 pt 2 ps 0.5 title "mccomp-ganak-appmc-2026/exact (61)",\
 "tmp/track3-pmc-d4.cdf" u 2:1 with linespoints lc rgb "#4363d8" lw 2 pt 3 ps 0.5 title "d4 (52)",\
@@ -26,6 +27,7 @@ set ylabel "Instances solved (cumulative)"
 set xlabel "CPU time (s)"
 set grid
 plot [300.0:3600.0][*:*]\
+"tmp/track3-pmc-Virtual_Best.cdf" u 2:1 with linespoints lc rgb "#000000" lw 2 pt 6 ps 0.5 title "Virtual Best (84)",\
 "tmp/track3-pmc-mccomp-ganak-appmc-2026_approx-128.cdf" u 2:1 with linespoints lc rgb "#e6194b" lw 2 pt 1 ps 0.5 title "mccomp-ganak-appmc-2026/approx-128 (83)",\
 "tmp/track3-pmc-mccomp-ganak-appmc-2026_exact.cdf" u 2:1 with linespoints lc rgb "#3cb44b" lw 2 pt 2 ps 0.5 title "mccomp-ganak-appmc-2026/exact (61)",\
 "tmp/track3-pmc-d4.cdf" u 2:1 with linespoints lc rgb "#4363d8" lw 2 pt 3 ps 0.5 title "d4 (52)",\

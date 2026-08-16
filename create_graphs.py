@@ -26,6 +26,7 @@ TAIL_TIC = 300.0
 SKIP_TRACKS = {"track5B-amc"}
 # (solver_type, solver_subtype) pairs left off the graphs
 SKIP_SERIES = {("mccomp-ganak-appmc-2026", "mccomp_run_approx.sh")}
+VB_LABEL = "Virtual Best"
 
 PALETTE = [
     "#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4",
@@ -111,6 +112,43 @@ def attempted(con, track, solver_type, subtype, id_solver):
     ).fetchone()[0]
 
 
+def virtual_best(con, track, keys):
+    """The entry for a meta-solver that runs all of `keys` in parallel: every
+    instance any of them solved, at the earliest time any of them solved it."""
+    keys = set(keys)
+    best, insts = {}, set()
+    rows = con.execute(
+        "SELECT instance, solver_type, solver_subtype, id_solver, cpu_time, "
+        "       exactness, solution_type, solution "
+        "FROM results WHERE track=?",
+        (track,),
+    ).fetchall()
+    for inst, st, sub, idsol, t, exactness, stype, sol in rows:
+        if (st, sub, idsol) not in keys:
+            continue
+        insts.add(inst)
+        if sol is None or t is None:
+            continue
+        if inst not in best or t < best[inst][0]:
+            best[inst] = (t, exactness, stype)
+
+    kinds = {"exact": 0, "approx": 0, "float": 0, "intfrac": 0}
+    for _, exactness, stype in best.values():
+        kinds[exactness] = kinds.get(exactness, 0) + 1
+        kinds["intfrac" if stype in ("arb int", "arb frac") else "float"] += 1
+
+    times = sorted(t for t, _, _ in best.values())
+    return {
+        "label": VB_LABEL,
+        "times": times,
+        "total": len(insts),
+        "par2": sum(times) + (len(insts) - len(times)) * 2 * TIMEOUT,
+        "wrong": 0,
+        "check": "virtual",
+        "kinds": kinds,
+    }
+
+
 def write_data(outdir, track, entries):
     """Per-series CDF files for gnuplot + one combined CSV for the track."""
     for stale in glob.glob(os.path.join(outdir, f"{track}-*.cdf")):
@@ -165,12 +203,17 @@ def gen_gnuplot(outdir, track, entries, suffix, logx, xmin, yrange, desc, xtics)
     png_file = os.path.join(outdir, f"cdf-{track}{suffix}.png")
 
     plot = []
-    for i, e in enumerate(sorted(entries, key=lambda x: -len(x["times"]))):
-        col = PALETTE[i % len(PALETTE)]
+    i = 0
+    for e in sorted(entries, key=lambda x: -len(x["times"])):
         title = f"{e['label']} ({len(e['times'])})"
+        if e["label"] == VB_LABEL:
+            style = 'lc rgb "#000000" lw 2 pt 6 ps 0.5'
+        else:
+            style = (f'lc rgb "{PALETTE[i % len(PALETTE)]}" lw 2 '
+                     f'pt {(i % 12) + 1} ps 0.5')
+            i += 1
         plot.append(f'"{gp_str(e["cdf_file"])}" u 2:1 with linespoints '
-                    f'lc rgb "{col}" lw 2 pt {(i % 12) + 1} ps 0.5 '
-                    f'title "{gp_str(title)}"')
+                    f'{style} title "{gp_str(title)}"')
 
     with open(gp_file, "w") as f:
         for term, out, keyfont in [
@@ -243,6 +286,7 @@ def main():
             v = verdicts.get((solver_type, subtype, id_solver))
             entries.append({
                 "label": label,
+                "key": (solver_type, subtype, id_solver),
                 "times": times,
                 "total": total,
                 "par2": sum(times) + (total - len(times)) * 2 * TIMEOUT,
@@ -255,6 +299,10 @@ def main():
             continue
 
         plotted = [e for e in entries if not e["wrong"]]
+        if len(plotted) > 1:
+            vb = virtual_best(con, track, [e["key"] for e in plotted])
+            plotted.append(vb)
+            entries.append(vb)
         write_data(args.outdir, track, plotted)
         print_table(track, entries)
         print(f"  CSV: {os.path.join(args.outdir, track + '.csv')}")
